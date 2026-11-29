@@ -539,10 +539,13 @@ def create_acc_control_scc2(packer, CAN, enabled, accel_value_last, accel, stopp
 
   values["TARGET_DISTANCE"] = CS.out.vEgo + 4.0 if math.isfinite(CS.out.vEgo) else 4.0
 
-  if stop_controller is not None:
-    values["InfoDisplay"] = 0
-  elif values["InfoDisplay"] != 5:
-    values["InfoDisplay"] = 4 if not interlock_active and stopping and CS.out.aEgo > -0.3 else 0
+  # KO_STOP_INFO_RESTORE_V1: experimental SCC status
+  if values["InfoDisplay"] != 5:
+    values["InfoDisplay"] = (4 if (acc_control_enabled and stopping and
+                                   CS.out.standstill and abs(CS.out.vEgo) <= 0.10 and
+                                   CS.out.canValid and not CS.out.gasPressed and
+                                   not CS.out.brakePressed and not interlock_active and
+                                   str(CS.out.gearShifter) == "drive") else 0)
 
   values["TakeOverReq"] = 0    # 1: Takeover request, 2: Not used, 3: Error indicator , 이것이 켜지면 가속을 안하는듯함.
   #values["NEW_SIGNAL_4"] = 9 if hud_control.leadVisible else 0
@@ -593,8 +596,11 @@ def create_acc_control(packer, CAN, enabled, accel_last, accel, stopping, gas_ov
     #"SET_ME_3": 0x3,
     "ACC_ObjLatPos": 0x64,
     "DISTANCE_SETTING": hud_control.leadDistanceBars, # + 5,
-    "InfoDisplay": 0 if stop_controller is not None else (
-      4 if not interlock_active and stopping and CS.out.cruiseState.standstill else 0),
+    "InfoDisplay": (4 if (acc_control_enabled and stopping and
+                          CS.out.standstill and abs(CS.out.vEgo) <= 0.10 and
+                          CS.out.canValid and not CS.out.gasPressed and
+                          not CS.out.brakePressed and not interlock_active and
+                          str(CS.out.gearShifter) == "drive") else 0),
     "ZEROS_7": 0,
   }
 
